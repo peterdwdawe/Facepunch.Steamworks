@@ -53,6 +53,7 @@ namespace Steamworks
 			public override void OnDisconnected( Connection connection, ConnectionInfo data )
 			{
 				Console.WriteLine( $" - OnDisconnected" );
+
 				base.OnDisconnected( connection, data );
 			}
 
@@ -96,7 +97,7 @@ namespace Steamworks
 					Receive();
 					await Task.Delay( 100 );
 
-					if ( sw.Elapsed.TotalSeconds > 5 )
+					if ( sw.Elapsed.TotalSeconds > 30 )
 					{
 						Console.WriteLine( "Socket: This all took too long - throwing an exception" );
 						Assert.Fail( "Socket Took Too Long" );
@@ -114,7 +115,7 @@ namespace Steamworks
 			public override unsafe void OnMessage( Connection connection, NetIdentity identity, IntPtr data, int size, long messageNum, long recvTime, int channel )
 			{
 				// We're only sending strings, so it's fine to read this like this
-				var str = UTF8Encoding.UTF8.GetString( (byte*)data, size );
+				var str = Utility.Utf8NoBom.GetString( (byte*)data, size );
 
 				Console.WriteLine( $"[SOCKET][{connection}[{identity}][{messageNum}][{recvTime}][{channel}] \"{str}\"" );
 

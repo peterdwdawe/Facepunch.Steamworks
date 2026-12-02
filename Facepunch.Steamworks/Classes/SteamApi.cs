@@ -11,9 +11,8 @@ namespace Steamworks
 	{
 		internal static class Native
 		{
-			[DllImport( Platform.LibraryName, EntryPoint = "SteamAPI_Init", CallingConvention = CallingConvention.Cdecl )]
-			[return: MarshalAs( UnmanagedType.I1 )]
-			public static extern bool SteamAPI_Init();
+			[DllImport( Platform.LibraryName, EntryPoint = "SteamInternal_SteamAPI_Init", CallingConvention = CallingConvention.Cdecl )]
+			public static extern SteamAPIInitResult SteamInternal_SteamAPI_Init( IntPtr pszInternalCheckInterfaceVersions, IntPtr pOutErrMsg );
 
 			[DllImport( Platform.LibraryName, EntryPoint = "SteamAPI_Shutdown", CallingConvention = CallingConvention.Cdecl )]
 			public static extern void SteamAPI_Shutdown();
@@ -24,11 +23,19 @@ namespace Steamworks
 			[DllImport( Platform.LibraryName, EntryPoint = "SteamAPI_RestartAppIfNecessary", CallingConvention = CallingConvention.Cdecl )]
 			[return: MarshalAs( UnmanagedType.I1 )]
 			public static extern bool SteamAPI_RestartAppIfNecessary( uint unOwnAppID );
+
+			[DllImport( Platform.LibraryName, EntryPoint = "SteamAPI_GetSteamInstallPath", CallingConvention = CallingConvention.Cdecl )]
+			public static extern IntPtr SteamAPI_GetSteamInstallPath();
 			
 		}
-		static internal bool Init()
+		
+		static internal SteamAPIInitResult Init( string pszInternalCheckInterfaceVersions, out string pOutErrMsg )
 		{
-			return Native.SteamAPI_Init();
+			using var interfaceVersionsStr = new Utf8StringToNative( pszInternalCheckInterfaceVersions );
+			using var buffer = Helpers.Memory.Take();
+			var result = Native.SteamInternal_SteamAPI_Init( interfaceVersionsStr.Pointer, buffer.Ptr );
+			pOutErrMsg = Helpers.MemoryToString( buffer.Ptr );
+			return result;
 		}
 		
 		static internal void Shutdown()
@@ -44,6 +51,18 @@ namespace Steamworks
 		static internal bool RestartAppIfNecessary( uint unOwnAppID )
 		{
 			return Native.SteamAPI_RestartAppIfNecessary( unOwnAppID );
+		}
+
+		// Steam only implements it on Windows
+		static internal string GetSteamInstallPath()
+		{
+			var path = Native.SteamAPI_GetSteamInstallPath();
+			if ( path == IntPtr.Zero )
+			{
+				return null;
+			}
+
+			return Helpers.MemoryToString( path );
 		}
 		
 	}

@@ -13,18 +13,21 @@ internal class BaseType
 
 	public string Func;
 
-	public static BaseType Parse( string type, string varname = null, string callresult = null )
+	public static BaseType Parse( string type, string varname = null, string callresult = null, string bufferSizeName = null )
 	{
 		type = Cleanup.ConvertType( type );
 
+		var typeNoSpaces = type.Replace( " ", "" );
+
 		if ( varname == "ppOutMessages" ) return new PointerType { NativeType = "void *", VarName = varname };
 		if ( type == "SteamAPIWarningMessageHook_t" ) return new PointerType { NativeType = type, VarName = varname };
+		if ( typeNoSpaces == "MatchMakingKeyValuePair**") return new PointerType { NativeType = "MatchMakingKeyValuePair_t", VarName = varname };
 
 		if ( type == "SteamAPICall_t" ) return new SteamApiCallType { NativeType = type, VarName = varname, CallResult = callresult };
 
 		if ( type == "void" ) return new VoidType { NativeType = type, VarName = varname };
-		if ( type.Replace( " ", "" ).StartsWith( "constchar*" ) ) return new ConstCharType { NativeType = type, VarName = varname };
-		if ( type == "char *" ) return new FetchStringType { NativeType = type, VarName = varname };
+		if ( typeNoSpaces.StartsWith( "constchar*" ) ) return new ConstCharType { NativeType = type, VarName = varname };
+		if ( type == "char *" ) return new FetchStringType { NativeType = type, VarName = varname, BufferSizeParamName = bufferSizeName };
 
 		var basicType = type.Replace( "const ", "" ).Trim( ' ', '*', '&' );
 
@@ -76,23 +79,40 @@ internal class BaseType
 	public virtual bool ShouldSkipAsArgument => false;
 
 	public virtual string AsNativeArgument() => AsArgument();
-	public virtual string AsArgument() => IsVector ? $"[In,Out] {Ref}{TypeName.Trim( '*', ' ', '&' )}[]  {VarName}" : $"{Ref}{TypeName.Trim( '*', ' ', '&' )} {VarName}";
-	public virtual string AsCallArgument() => $"{Ref}{VarName}";
+	public virtual string AsArgument()
+    {
+        if (IsVector)
+        {
+            return $"[In,Out] {Ref}{TypeName.Trim('*', ' ', '&')}[]  {VarName}";
+        }
+
+        return TreatAsPointer
+            ? $"{Ref}{TypeName}{new string('*', NativeType.Count(c => c == '*'))} {VarName}"
+			: $"{Ref}{TypeName.Trim('*', ' ', '&')} {VarName}";
+    }
+
+    public virtual string AsCallArgument() => $"{Ref}{VarName}";
 
 	public virtual string Return( string varname ) => $"return {varname};";
 	public virtual string ReturnAttribute => null;
 
 	public virtual string ReturnType => TypeName;
 
-	public virtual string Ref => !IsVector && NativeType.EndsWith( "*" ) || NativeType.EndsWith( "**" ) || NativeType.Contains( "&" ) ? "ref " : "";
+	public virtual string Ref => !TreatAsPointer && !IsVector && NativeType.EndsWith( "*" ) || NativeType.EndsWith( "**" ) || NativeType.Contains( "&" ) ? "ref " : "";
+	
 	public virtual bool IsVector
 	{
 		get
-		{
+        {
+            if ( TreatAsPointer ) return false;
+
 			if ( Func == "ReadP2PPacket" ) return false;
 			if ( Func == "SendP2PPacket" ) return false;
 			if ( VarName == "pOutMessageNumber" ) return false;
 			if ( VarName == "pOptions" ) return true;
+			if ( VarName == "pLanes" ) return true;
+			if ( VarName == "pLanePriorities" ) return true;
+			if ( VarName == "pLaneWeights" ) return true;
 
 			if ( VarName == "pOut" ) return false;
 			if ( VarName == "pOutBuffer" ) return false;
@@ -124,6 +144,7 @@ internal class BaseType
 		}
 	}
 
+	public virtual bool TreatAsPointer => VarName == "pOutMessageNumberOrResult";
 
 	public virtual bool IsVoid => false;
 }

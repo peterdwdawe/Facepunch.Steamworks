@@ -78,7 +78,7 @@ namespace Generator
 
                 if ( t.StartsWith( "char " ) && t.Contains( "[" ) )
                 {
-					WriteLine( $"internal string {CleanMemberName( m.Name )}UTF8() => System.Text.Encoding.UTF8.GetString( {CleanMemberName( m.Name )}, 0, System.Array.IndexOf<byte>( {CleanMemberName( m.Name )}, 0 ) );" );
+					WriteLine( $"internal string {CleanMemberName( m.Name )}UTF8() => Steamworks.Utility.Utf8NoBom.GetString( {CleanMemberName( m.Name )}, 0, System.Array.IndexOf<byte>( {CleanMemberName( m.Name )}, 0 ) );" );
 
 					var num = t.Replace( "char", "" ).Trim( '[', ']', ' ' );
 					t = "byte[]";
@@ -90,6 +90,13 @@ namespace Generator
                     var num = t.Replace( "uint8", "" ).Trim( '[', ']', ' ' );
                     t = "byte[]";
                     WriteLine( $"[MarshalAs(UnmanagedType.ByValArray, SizeConst = {num})] //  {m.Name}" );
+                }
+
+                if ( t.StartsWith( "ushort " ) && t.Contains( "[" ) )
+                {
+                    var num = t.Replace( "ushort", "" ).Trim( '[', ']', ' ' );
+                    t = $"ushort[]";
+                    WriteLine( $"[MarshalAs(UnmanagedType.ByValArray, SizeConst = {num}, ArraySubType = UnmanagedType.U2)]" );
                 }
 
                 if ( t.StartsWith( "SteamId" ) && t.Contains( "[" ) )
@@ -137,6 +144,11 @@ namespace Generator
                     var num = t.Replace("AppId", "").Trim('[', ']', ' ');
                     t = $"AppId[]";
                     WriteLine($"[MarshalAs(UnmanagedType.ByValArray, SizeConst = {num}, ArraySubType = UnmanagedType.U4)]");
+                }
+
+                if ( t == "SteamInputActionEvent_t.AnalogAction_t" )
+                {
+                    Write( "// " );
                 }
 
                 WriteLine( $"internal {t} {CleanMemberName( m.Name )}; // {m.Name} {m.Type}" );

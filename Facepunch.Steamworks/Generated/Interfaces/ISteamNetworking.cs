@@ -7,8 +7,9 @@ using Steamworks.Data;
 
 namespace Steamworks
 {
-	internal class ISteamNetworking : SteamInterface
+	internal unsafe partial class ISteamNetworking : SteamInterface
 	{
+		public const string Version = "SteamNetworking006";
 		
 		internal ISteamNetworking( bool IsGameServer )
 		{
